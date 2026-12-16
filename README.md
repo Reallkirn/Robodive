@@ -11,6 +11,21 @@
 
 </div>
 
+## Fork updates · Local Qwen3-VL and instruction changes
+
+This fork adds a separate [local LIBERO runner](scripts/run_local_qwen.sh). It can use Qwen3-VL-4B-Instruct offline to select a product, then compute a pick-and-place trajectory from RGB-D geometry. It also resolves Panda gripper names and controllers on robosuite 1.5.
+
+| Option | What changes |
+| --- | --- |
+| `--modes pair` | Choose between enlarged product crops, or verify a single candidate. Generate eight motion phases locally. |
+| `--on-change stock` (default) | Retain the original approach while the replacement plan is pending. |
+| `--on-change slow` | Decelerate an open, empty gripper during approach when a new instruction arrives. |
+| `--start-direct` | Start with streaming trajectory generation to test cancellation during decoding. |
+
+See the [setup, Chinese walkthrough and paired results](docs/local_qwen_zh.md) for the exact task, commands, timing definitions and limitations. The upstream benchmarks and audits below cover the original system. The added runner is experimental and limited to simulated tabletop pick-and-place.
+
+---
+
 **Robodive** replaces stop-and-wait VLM robot turns with continuous three-clock full-duplex streaming execution. A single unified codebase drives single-arm and dual-arm manipulators purely from calibrated RGB-D cameras and joint encoders (`allow_sim_oracle=False`) across five embodied benchmarks and two frontier VLM families.
 
 - **Three-Clock Streaming**: Cloud SSE planning (`0.4–1.3 Hz`), local SAM 3 RGB-D tracking (`5–30 Hz`), and $C^2$ trajectory blending (`50–100 Hz`) with `< 2 ms` mid-air stream abort.
