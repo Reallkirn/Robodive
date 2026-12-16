@@ -11,6 +11,12 @@
 
 </div>
 
+## Fork update · Local Responses endpoint
+
+[Run the original client with local weights / 本地接入与验证](docs/local_responses.md) using a loopback HTTP endpoint. The launcher supplies the model name, URL and a temporary local credential. This branch leaves all of `src/` unchanged, including the system prompt, tool schemas, perception, planning client and motion controller. The adapter relays model-generated tool arguments without creating or repairing trajectories.
+
+---
+
 **Robodive** replaces stop-and-wait VLM robot turns with continuous three-clock full-duplex streaming execution. A single unified codebase drives single-arm and dual-arm manipulators purely from calibrated RGB-D cameras and joint encoders (`allow_sim_oracle=False`) across five embodied benchmarks and two frontier VLM families.
 
 - **Three-Clock Streaming**: Cloud SSE planning (`0.4–1.3 Hz`), local SAM 3 RGB-D tracking (`5–30 Hz`), and $C^2$ trajectory blending (`50–100 Hz`) with `< 2 ms` mid-air stream abort.
