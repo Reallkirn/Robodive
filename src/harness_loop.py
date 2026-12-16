@@ -24,7 +24,7 @@ import inspect
 import weakref
 import math
 import time
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, replace
 from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence, Tuple
 
 import numpy as np
@@ -357,6 +357,8 @@ class HarnessConfig:
     async_enable_medium_roi: bool = False
     async_enable_cruise_prefetch: bool = True
     async_cruise_max_tokens: int = 640
+    # Opt in only for open, empty, pre-grasp approaches. Keep transit and contact unchanged.
+    slow_on_approach_override: bool = False
 
 
 @dataclass
@@ -5319,6 +5321,23 @@ class _ThreeClockEpisode:
         if snap.active_phase and self.speed > 0 and not self.ctrl.is_contact_commit_active():
             self.curve_until = math.inf
         self.launch(True, instruction)
+        if self.cfg.slow_on_approach_override:
+            self._slow_open_approach()
+
+    def _slow_open_approach(self) -> None:
+        """Retarget free approach to the measured pose while replacement planning runs."""
+        phase = self.ctrl.snapshot().active_phase
+        if (phase is None or phase.name != "approach" or phase.commit_lock
+                or self.ctrl.is_contact_commit_active()
+                or not (self.grip >= 0.9 and self.width >= 0.06 and self.gw_at_grasp < self.empty)):
+            return
+        # Preserve controller continuity and phase ownership. Remove the stale visual
+        # anchor so a tracking update cannot pull this temporary target forward.
+        target = replace(phase, tcp_pose=tuple(self.tcp), speed="precise",
+                         anchor_binding=None, gripper=self.grip)
+        _, blocked = self.ctrl.overwrite_plan([target], current_tcp=self.tcp)
+        self.events.append(dict(event="SLOW_ON_CHANGE", step=self.steps,
+                                blocked=blocked, tcp=list(self.tcp), at_ms=self.ms()))
 
     def _purge_record_phases(self, rec: TurnTelemetry) -> None:
         """Immediately remove any active/queued phases admitted by a rejected/aborted stream call."""
