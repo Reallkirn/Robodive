@@ -494,13 +494,17 @@ class LiberoHarnessEnv:
         self._T_c_f_av = np.linalg.inv(self._T_f_c_av)
 
         # 3. Franka Panda URDF arm & gripper joint indices, limits, and robot-only home seed (ZERO scene qpos!)
-        self._eef_site_id = int(model.site_name2id("gripper0_grip_site"))
         robot = self.raw_env.robots[0]
+        # Single-arm Panda uses a per-arm gripper map in robosuite 1.5.
+        gripper = robot.gripper["right"] if isinstance(robot.gripper, dict) else robot.gripper
+        prefix = gripper.naming_prefix
+        self._finger_joint_names = (prefix + "finger_joint1", prefix + "finger_joint2")
+        self._eef_site_id = int(model.site_name2id(prefix + "grip_site"))
         self._arm_joint_qpos_idx = np.asarray(robot._ref_joint_pos_indexes, dtype=np.int32)
         self._arm_joint_dof_idx = np.asarray(robot._ref_joint_vel_indexes, dtype=np.int32)
         finger_q_idx = []
         finger_v_idx = []
-        for fn in ("gripper0_finger_joint1", "gripper0_finger_joint2"):
+        for fn in self._finger_joint_names:
             try:
                 finger_q_idx.append(int(model.get_joint_qpos_addr(fn)))
                 finger_v_idx.append(int(model.get_joint_qvel_addr(fn)))
@@ -526,7 +530,7 @@ class LiberoHarnessEnv:
         for bname in (
             "robot0_base", "robot0_link0", "robot0_link1", "robot0_link2", "robot0_link3",
             "robot0_link4", "robot0_link5", "robot0_link6", "robot0_link7",
-            "gripper0_hand", "gripper0_eef", "gripper0_leftfinger", "gripper0_rightfinger",
+            prefix + "hand", prefix + "eef", prefix + "leftfinger", prefix + "rightfinger",
         ):
             try:
                 self._robot_link_body_ids.append(int(model.body_name2id(bname)))
@@ -632,8 +636,8 @@ class LiberoHarnessEnv:
 
     def get_gripper_width(self) -> float:
         data = self.sim.data
-        j1 = float(data.get_joint_qpos("gripper0_finger_joint1"))
-        j2 = float(data.get_joint_qpos("gripper0_finger_joint2"))
+        j1 = float(data.get_joint_qpos(self._finger_joint_names[0]))
+        j2 = float(data.get_joint_qpos(self._finger_joint_names[1]))
         return max(0.0, j1 - j2)
 
     def get_robot_link_positions(self) -> List[List[float]]:

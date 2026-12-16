@@ -314,8 +314,12 @@ class FastOSCStepper:
             )
             sim = raw.sim
             robot = raw.robots[0]
-            ctrl = robot.controller
-            grip = robot.gripper
+            if isinstance(robot.gripper, dict):
+                ctrl = robot.part_controllers["right"]
+                grip = robot.gripper["right"]
+            else:
+                ctrl = robot.controller
+                grip = robot.gripper
         except Exception:
             return False
 
@@ -383,7 +387,8 @@ class FastOSCStepper:
         # (`libfranka::Model::mass(q)` equivalent — strictly robot encoders only!)
         rob_qp = list(self._qpos_idx.tolist())
         rob_qv = list(self._qvel_idx.tolist())
-        for jname in ("gripper0_finger_joint1", "gripper0_finger_joint2"):
+        prefix = getattr(grip, "naming_prefix", "gripper0_")
+        for jname in (prefix + "finger_joint1", prefix + "finger_joint2"):
             try:
                 jid = int(sim.model.joint_name2id(jname))
                 rob_qp.append(int(mj_m.jnt_qposadr[jid]))
@@ -867,8 +872,9 @@ class FastReflexController:
     def _cache_gripper_addrs(self) -> None:
         try:
             model = self.env.sim.model
-            j1 = int(model.joint_name2id("gripper0_finger_joint1"))
-            j2 = int(model.joint_name2id("gripper0_finger_joint2"))
+            joints = getattr(self.env, "_finger_joint_names", ("gripper0_finger_joint1", "gripper0_finger_joint2"))
+            j1 = int(model.joint_name2id(joints[0]))
+            j2 = int(model.joint_name2id(joints[1]))
             self._f1_qpos_adr = int(model._model.jnt_qposadr[j1])
             self._f2_qpos_adr = int(model._model.jnt_qposadr[j2])
         except Exception:
