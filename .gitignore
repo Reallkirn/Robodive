@@ -14,3 +14,4 @@ outputs/env3d_verify/
 outputs/v2_smoke*/
 outputs/disturbance_demo/*.mp4
 outputs/disturbance_demo/*_snapshots/
+outputs/local_qwen/
